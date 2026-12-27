@@ -1,0 +1,16 @@
+{
+	# HTTP/3 needs UDP 443, which the router doesn't forward.
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$CI_HOSTNAME} {
+	tls {
+		issuer acme {
+			# Port 80 is closed, so validate over 443 only.
+			disable_http_challenge
+		}
+	}
+	reverse_proxy woodpecker-server:8000
+}

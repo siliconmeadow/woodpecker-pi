@@ -1,0 +1,4 @@
+# Real secrets. Commit .env.example instead.
+.env
+# Database backups contain pipeline secrets, including deploy keys.
+backups/

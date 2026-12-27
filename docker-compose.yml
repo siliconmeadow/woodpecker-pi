@@ -1,0 +1,61 @@
+# Self-hosted CI to run on Raspberry PI: Caddy (HTTPS) -> Woodpecker server,
+# plus one agent that runs the pipelines. Secrets live in .env, not here.
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      # Used by the Caddyfile. Kept in .env so the hostname isn't in the repo.
+      - CI_HOSTNAME=${CI_HOSTNAME:?Set CI_HOSTNAME in .env}
+    ports:
+      # The only port open to the internet, forwarded by your router.
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Holds the certificates. Keep it, or Let's Encrypt may rate-limit us.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - woodpecker-server
+
+  woodpecker-server:
+    # Pinned so upgrades are deliberate. Keep the agent on the same version.
+    image: woodpeckerci/woodpecker-server:v3.21.0
+    restart: unless-stopped
+    # No published ports: only Caddy and the agent need to reach it.
+    volumes:
+      # SQLite database: users, repositories, secrets and build history.
+      - woodpecker-server-data:/var/lib/woodpecker/
+    environment:
+      - WOODPECKER_HOST=https://${CI_HOSTNAME:?Set CI_HOSTNAME in .env}
+      # Closed registration: only the admin named in .env can sign in.
+      - WOODPECKER_OPEN=false
+      - WOODPECKER_ADMIN=${WOODPECKER_ADMIN}
+      - WOODPECKER_GITHUB=true
+      - WOODPECKER_GITHUB_CLIENT=${WOODPECKER_GITHUB_CLIENT}
+      - WOODPECKER_GITHUB_SECRET=${WOODPECKER_GITHUB_SECRET}
+      - WOODPECKER_AGENT_SECRET=${WOODPECKER_AGENT_SECRET}
+
+  woodpecker-agent:
+    image: woodpeckerci/woodpecker-agent:v3.21.0
+    command: agent
+    restart: unless-stopped
+    depends_on:
+      - woodpecker-server
+    volumes:
+      - woodpecker-agent-config:/etc/woodpecker
+      # Lets the agent start pipeline containers. This is effectively root on
+      # the Pi, so only enable repositories you trust.
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WOODPECKER_SERVER=woodpecker-server:9000
+      - WOODPECKER_AGENT_SECRET=${WOODPECKER_AGENT_SECRET}
+      # One workflow at a time, to stay within the Pi's memory.
+      - WOODPECKER_MAX_WORKFLOWS=1
+
+volumes:
+  caddy-data:
+  caddy-config:
+  woodpecker-server-data:
+  woodpecker-agent-config:
