@@ -120,3 +120,7 @@ Keep a copy of `.env` in a password manager as well. It isn't in the backup.
   anywhere public.
 - If `.env` is ever committed, removing it isn't enough. Replace the GitHub
   client secret and the agent secret straight away.
+
+## Licence
+
+Released under the [MIT License](LICENSE).
