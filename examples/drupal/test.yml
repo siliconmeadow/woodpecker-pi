@@ -1,0 +1,16 @@
+# Example pipeline. Copy it to .woodpecker/test.yml in your site's repo.
+when:
+  - event: push
+  - event: pull_request
+
+steps:
+  composer-validate:
+    # Built locally on the Pi, not pulled from a registry.
+    image: drupal-ci:php8.5-1
+    commands:
+      - composer validate --no-check-publish
+
+  composer-install:
+    image: drupal-ci:php8.5-1
+    commands:
+      - composer install --prefer-dist --no-interaction --no-progress

@@ -109,6 +109,19 @@ docker compose up -d
 
 Keep a copy of `.env` in a password manager as well. It isn't in the backup.
 
+## Example: Drupal
+
+`examples/drupal/` has a sample CI image and pipeline for a Drupal 11 site.
+Copy them into your site's repo rather than using them from here. Build the
+image on the Pi before the first run:
+
+```bash
+docker build -t drupal-ci:php8.5-1 - < Dockerfile.ci
+```
+
+Change the tag whenever you change the Dockerfile, so each run shows which
+image it used.
+
 ## Security notes
 
 - The agent has access to the Docker socket, which amounts to root access on

@@ -1,0 +1,20 @@
+# Example CI image for a Drupal 11 site. Copy it into your site's repo.
+#
+# Match the PHP version to your production server, so that CI tests what you
+# actually run.
+FROM php:8.5-cli
+
+# Composer needs git and unzip to fetch packages.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Installs PHP extensions along with the system libraries they need.
+ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
+
+# The other extensions Drupal core needs ship with the PHP image. Contrib
+# modules may need more. On PHP 8.4 and below, add opcache if you want it;
+# from 8.5 it is built in.
+RUN install-php-extensions gd pdo_mysql zip
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
